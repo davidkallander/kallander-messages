@@ -33,6 +33,7 @@ buttons.
 | The box folds after the click | Clicking away from an empty reply box folds it back to one line only once the click has landed (a mouse's or a finger's), so the conversation moving up never pulls a button out from under the pointer (v1.11.2; David, Nov 18, 2026). |
 | `scheduled` on `<MessagesInbox>` | A conversation with a message waiting to send later shows "Scheduled Thu 8:15 AM:" ahead of its last message (a draft still shows first). The app passes `scheduled(key)` returning the time, or nothing. Color: `--km-accent` (v1.12.0; David, Nov 19, 2026). |
 | Taps on phones | Under 760px wide the back link is 44 tall, and the round Send and clock buttons, the reply box's small square buttons and the To chips answer taps in a larger area around them, as on an iPhone (v1.12.1; David, Nov 19, 2026). |
+| Long drafts on phones | With the keyboard open, the reply box grows to about a third of what's visible above it, then scrolls inside itself, so Send and the Text / Email / Note buttons stay on screen. The Composer tells the CSS the visible height (`--km-vvh`, from the visual viewport) (v1.12.2; Deborah, Dec 10, 2026). |
 | `<MessagesLook>` | Hands the package the app's own button, segmented-control, tag and link classes. |
 
 ## Dropping it into a new CRM
