@@ -129,6 +129,16 @@ export function Composer(p: ComposerProps) {
     if (now.current.body.trim() || now.current.files.length) return;
     setOpen(false);
   };
+  // On a phone the keyboard covers the bottom of the page but doesn't change vh, so a "40vh" box ran past the part
+  // you can see and couldn't be scrolled (Deborah, Dec 10, 2026). Tell the CSS how tall the visible part is.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const set = () => document.documentElement.style.setProperty("--km-vvh", `${vv.height}px`);
+    set();
+    vv.addEventListener("resize", set);
+    return () => { vv.removeEventListener("resize", set); document.documentElement.style.removeProperty("--km-vvh"); };
+  }, []);
   // A press that never becomes a click (a drag) still folds it, a moment later
   const fallback = () => setTimeout(() => { if (foldLater.current) { foldLater.current = false; fold(); } }, 400);
   useEffect(() => {
