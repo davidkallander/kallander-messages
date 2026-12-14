@@ -162,11 +162,13 @@ export function MessagesInbox<R extends InboxRow>(p: InboxProps<R>) {
 }
 
 /** The top of the conversation: ‹ back (on a phone), the picture, the name and a line under it, and buttons. */
-export function PaneHead({ back, backLabel = "Messages", avatar, name, sub, children }: {
+export function PaneHead({ back, backLabel = "Messages", avatar, name, sub, tight, children }: {
   back: string; backLabel?: string; avatar?: string; name: ReactNode; sub?: ReactNode; children?: ReactNode;
+  /** On a phone, ‹ Messages shares a line with the name and the gaps shrink (v1.13.0; David, Dec 14, 2026). */
+  tight?: boolean;
 }) {
   return (
-    <div className="km-pane-head">
+    <div className={`km-pane-head${tight ? " km-tight" : ""}`}>
       <a className="km-back" href={back}>‹ {backLabel}</a>
       <span className="km-av" aria-hidden="true">{avatar ?? (typeof name === "string" ? initials(name) : "?")}</span>
       <span className="km-pane-name"><b>{name}</b>{sub && <small>{sub}</small>}</span>
