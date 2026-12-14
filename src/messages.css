@@ -286,3 +286,12 @@
   .km-write.big textarea { max-height: none }
   .km-thread { min-height: 60px }
 }
+
+/* The top of a conversation on a phone (v1.13.0; David, Dec 14, 2026: "lots of wasted space"). Opt in with
+   <PaneHead tight>: ‹ Messages sits on the same line as the name instead of a line of its own, and the buttons under
+   them keep a tighter gap. Left off, nothing changes (Ranger Command). */
+@media (max-width: 760px) {
+  .km-pane-head.km-tight { gap: 4px 8px; padding-bottom: 8px }
+  .km-pane-head.km-tight .km-back { flex: 0 0 auto; align-self: center }
+  .km-pane-head.km-tight .km-pane-name { flex: 1 1 calc(100% - 110px) }
+}
