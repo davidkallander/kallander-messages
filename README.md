@@ -35,6 +35,7 @@ buttons.
 | Taps on phones | Under 760px wide the back link is 44 tall, and the round Send and clock buttons, the reply box's small square buttons and the To chips answer taps in a larger area around them, as on an iPhone (v1.12.1; David, Nov 19, 2026). |
 | Long drafts on phones | With the keyboard open, the reply box grows to about a third of what's visible above it, then scrolls inside itself, so Send and the Text / Email / Note buttons stay on screen. The Composer tells the CSS the visible height (`--km-vvh`, from the visual viewport) (v1.12.2; Deborah, Dec 10, 2026). |
 | Tight top on phones | `<PaneHead tight>`: under 760px, ‹ Messages sits on the same line as the name and the gaps shrink, so more of the conversation shows. Off by default; the app can also move its own buttons (the Legacy CRM puts Open family beside the name) (v1.13.0; David, Dec 14, 2026). |
+| Earlier messages | `<Thread older={{ load, loading }}>`: the app loads a conversation's newest messages only, and the Thread asks for the next earlier batch as you scroll near its top (or tap **Earlier messages**), keeping your place when they arrive, like Messages on an iPhone. Leave `older` out once everything is loaded. Off by default (v1.14.0; David, Dec 15, 2026). |
 | `<MessagesLook>` | Hands the package the app's own button, segmented-control, tag and link classes. |
 
 ## Dropping it into a new CRM

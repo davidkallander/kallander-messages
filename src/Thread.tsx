@@ -29,7 +29,16 @@ export type ThreadItem =
   | { kind: "note"; key: string; at: string; head?: ReactNode; body: string }
   | { kind: "event"; key: string; at: string; text: ReactNode };
 
-export function Thread({ items: all, empty, long = 280, className, mentions, reactions = true }: {
+/** Earlier messages not loaded yet (v1.14.0): the conversation asks for them as you scroll near its top, like Messages
+ *  on an iPhone, and keeps what you were reading in place when they arrive. */
+export interface Older {
+  /** Load the next earlier batch; the app adds them to `items`. */
+  load: () => void;
+  /** A batch is on its way. */
+  loading?: boolean;
+}
+
+export function Thread({ items: all, empty, long = 280, className, mentions, reactions = true, older }: {
   items: ThreadItem[];
   /** What it says when there's nothing yet. */
   empty?: ReactNode;
@@ -40,11 +49,44 @@ export function Thread({ items: all, empty, long = 280, className, mentions, rea
   mentions?: string[];
   /** A "👍 to …" or "Liked …" text shows as the emoji on the text it's about, as on a phone (v1.8.0). false: as texts. */
   reactions?: boolean;
+  /** There are earlier messages to load as they scroll up (v1.14.0). Leave it out when everything is loaded. */
+  older?: Older;
 }) {
   const { items, reactions: tapbacks } = useMemo(() => (reactions ? foldReactions(all) : { items: all, reactions: new Map<string, Tapback[]>() }), [all, reactions]);
   const box = useRef<HTMLDivElement>(null);
+  // Earlier messages (v1.14.0): where the reader was when they were asked for, so they stay on the same message once
+  // the batch lands above it, instead of jumping to the newest
+  const latestOlder = useRef(older);
+  latestOlder.current = older;
+  const anchor = useRef<{ first: string; height: number; top: number } | null>(null);
+  const kept = useRef(false);
+  const firstKey = items[0]?.key;
+  const askOlder = () => {
+    const b = box.current, o = latestOlder.current;
+    if (!b || !o || o.loading || anchor.current || !firstKey) return;
+    anchor.current = { first: firstKey, height: b.scrollHeight, top: b.scrollTop };
+    o.load();
+  };
+  useLayoutEffect(() => {
+    const b = box.current, a = anchor.current;
+    if (!b || !a || firstKey === a.first) return;
+    anchor.current = null;
+    if (!items.some((i) => i.key === a.first)) return;   // a different conversation, not an earlier batch
+    b.scrollTop = a.top + (b.scrollHeight - a.height);
+    kept.current = true;
+  }, [firstKey]);
+  // A batch that came back empty or failed: ready to ask again
+  useEffect(() => { if (!older?.loading && anchor.current && anchor.current.first === firstKey) anchor.current = null; }, [older?.loading]);
+  useEffect(() => {
+    const b = box.current;
+    if (!b) return;
+    const near = () => { if (latestOlder.current && b.clientHeight && b.scrollTop < 200) askOlder(); };
+    b.addEventListener("scroll", near, { passive: true });
+    return () => b.removeEventListener("scroll", near);
+  }, [firstKey]);
   // Opens at the newest, once the layout has its height (a phone sizes it a moment later)
   useEffect(() => {
+    if (kept.current) { kept.current = false; return; }
     const down = () => { const b = box.current; if (b) b.scrollTop = b.scrollHeight; };
     down(); const f = requestAnimationFrame(down); const t = setTimeout(down, 250);
     return () => { cancelAnimationFrame(f); clearTimeout(t); };
@@ -69,6 +111,9 @@ export function Thread({ items: all, empty, long = 280, className, mentions, rea
   return (
     <div className={`km-thread${className ? ` ${className}` : ""}`} ref={box} aria-label="Conversation">
       {!items.length && <p className="km-thread-empty">{empty ?? "Nothing yet."}</p>}
+      {older && items.length > 0 && (older.loading
+        ? <p className="km-older" role="status">Loading earlier messages…</p>
+        : <button type="button" className="km-older" onClick={askOlder}>Earlier messages</button>)}
       {items.map((i, n) => (
         <Fragment key={i.key}>
           {(n === 0 || dayName(items[n - 1].at) !== dayName(i.at)) && <div className="km-day">{dayName(i.at)}</div>}
