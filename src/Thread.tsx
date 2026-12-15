@@ -58,23 +58,25 @@ export function Thread({ items: all, empty, long = 280, className, mentions, rea
   // the batch lands above it, instead of jumping to the newest
   const latestOlder = useRef(older);
   latestOlder.current = older;
-  const anchor = useRef<{ first: string; height: number; top: number } | null>(null);
+  // (by its distance from the bottom: a reaction in the new batch can fold into a bubble and take a key away)
+  const anchor = useRef<{ first: string; last: string; count: number; fromBottom: number } | null>(null);
   const kept = useRef(false);
   const firstKey = items[0]?.key;
+  const lastKey = items[items.length - 1]?.key;
   const askOlder = () => {
     const b = box.current, o = latestOlder.current;
-    if (!b || !o || o.loading || anchor.current || !firstKey) return;
-    anchor.current = { first: firstKey, height: b.scrollHeight, top: b.scrollTop };
+    if (!b || !o || o.loading || anchor.current || !firstKey || !lastKey) return;
+    anchor.current = { first: firstKey, last: lastKey, count: items.length, fromBottom: b.scrollHeight - b.scrollTop };
     o.load();
   };
   useLayoutEffect(() => {
     const b = box.current, a = anchor.current;
-    if (!b || !a || firstKey === a.first) return;
+    if (!b || !a || (firstKey === a.first && items.length === a.count)) return;
     anchor.current = null;
-    if (!items.some((i) => i.key === a.first)) return;   // a different conversation, not an earlier batch
-    b.scrollTop = a.top + (b.scrollHeight - a.height);
+    if (lastKey !== a.last) return;   // a different conversation, or a new message at the bottom: not an earlier batch
+    b.scrollTop = b.scrollHeight - a.fromBottom;
     kept.current = true;
-  }, [firstKey]);
+  }, [firstKey, items.length]);
   // A batch that came back empty or failed: ready to ask again
   useEffect(() => { if (!older?.loading && anchor.current && anchor.current.first === firstKey) anchor.current = null; }, [older?.loading]);
   useEffect(() => {
