@@ -20,6 +20,9 @@ export interface InboxRow<M extends Message = Message> extends Conversation<M> {
   tags?: { label: string; tone?: "warn" | "gold" }[];
   /** More words the search looks in (a phone number, an email address). */
   search?: string;
+  /** Show the unread dot (v1.15.0). Defaults to `unread`. An app can keep the dot for the conversations that are the
+   *  person's own while Read / Unread still follow everyone's `unread` (the Legacy CRM: someone else's conversation). */
+  dot?: boolean;
 }
 
 export interface InboxFilter<R> {
@@ -251,7 +254,7 @@ function Row<R extends InboxRow>({ r, on, href, mark, withDone = true, draft, sc
   const row = (
     <a href={href} className={`km-row${on ? " on" : ""}`} aria-current={on ? "true" : undefined} draggable={false}
       onContextMenu={mark ? (e) => { e.preventDefault(); onMenu(e.clientX, e.clientY); } : undefined}>
-      <span className={`km-dot${r.unread ? "" : " off"}`} aria-label={r.unread ? "Unread" : undefined} />
+      <span className={`km-dot${(r.dot ?? r.unread) ? "" : " off"}`} aria-label={(r.dot ?? r.unread) ? "Unread" : undefined} />
       <span className="km-av" aria-hidden="true">{r.avatar ?? initials(r.name)}</span>
       <span className="km-main">
         <span className="km-name"><span className="km-name-text">{r.name}</span>{r.tags?.map((g) => <span key={g.label} className={`${look.tag}${g.tone ? ` ${g.tone}` : ""}`}>{g.label}</span>)}</span>
