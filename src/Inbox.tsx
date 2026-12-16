@@ -50,6 +50,9 @@ export interface InboxProps<R extends InboxRow> {
   action?: ReactNode;
   /** Read / unread / Done / not done. Leave it out for people who can only look. */
   mark?: (r: R, what: Mark) => void;
+  /** false: no Done anywhere (v1.15.0; the Legacy CRM, David, Dec 16, 2026). Read alone takes a conversation off the
+   *  app's Needs reply, like the dot on an iPhone, so only Read and Unread show on the row, the swipe and the menu. */
+  done?: boolean;
   /** More right-click items after Read and Done (Open customer). */
   menu?: (r: R) => { label: string; run: () => void }[];
   /** → goes to the reply box (people who can reply). */
@@ -152,9 +155,9 @@ export function MessagesInbox<R extends InboxRow>(p: InboxProps<R>) {
           <p className="km-empty">{t ? "No conversations match." : filter?.empty ?? "No messages yet."}</p>
         )}
         <ul className="km-rows">
-          {list.map((r) => <Row key={r.key} r={r} on={r.key === p.selected} href={p.href(r.key)} mark={p.mark} draft={p.drafts ? loadDraft(r.key)?.body : undefined} scheduled={p.scheduled?.(r.key)} onMenu={(x, y) => setMenu({ r, x, y })} />)}
+          {list.map((r) => <Row key={r.key} r={r} on={r.key === p.selected} href={p.href(r.key)} mark={p.mark} withDone={p.done !== false} draft={p.drafts ? loadDraft(r.key)?.body : undefined} scheduled={p.scheduled?.(r.key)} onMenu={(x, y) => setMenu({ r, x, y })} />)}
         </ul>
-        {menu && <RowMenu r={menu.r} x={menu.x} y={menu.y} mark={p.mark} more={p.menu} open={() => p.open(menu.r.key)} onClose={() => setMenu(null)} />}
+        {menu && <RowMenu r={menu.r} x={menu.x} y={menu.y} mark={p.mark} withDone={p.done !== false} more={p.menu} open={() => p.open(menu.r.key)} onClose={() => setMenu(null)} />}
       </section>
       <section className="km-pane" aria-label="Conversation">{p.pane}</section>
     </div>
@@ -179,16 +182,19 @@ export function PaneHead({ back, backLabel = "Messages", avatar, name, sub, tigh
 
 /** Mark read (once read it says ✓ Read, and clicking marks it unread) and Mark as Done (✓ Done takes it back). When we
  *  wrote last there's nothing to mark Done (David, Nov 3, 2026): it says "Waiting on Maria" instead, until they answer. */
-export function MarkButtons<R extends InboxRow>({ r, mark, who }: { r: R; mark: (r: R, what: Mark) => void;
-  /** Their first name, for "Waiting on Maria" */ who?: string }) {
+export function MarkButtons<R extends InboxRow>({ r, mark, who, done = true }: { r: R; mark: (r: R, what: Mark) => void;
+  /** Their first name, for "Waiting on Maria" */ who?: string;
+  /** false: Read alone, no Mark as Done (v1.15.0); "Waiting on Maria" still shows when we wrote last */ done?: boolean }) {
   const look = useLook();
   return (
     <>
       <button type="button" className={`${look.button}${r.unread ? "" : " km-is-on"}`} aria-pressed={!r.unread}
-        title={r.unread ? "Take the dot off (it stays on Needs reply until someone answers or marks it done)" : "Read. Click to mark it unread: the dot comes back, and it goes back on Needs reply, as a reminder"}
+        title={!done ? (r.unread ? "Mark read: takes it off Needs reply" : "Read. Click to mark it unread: it goes back on Needs reply, as a reminder")
+          : r.unread ? "Take the dot off (it stays on Needs reply until someone answers or marks it done)" : "Read. Click to mark it unread: the dot comes back, and it goes back on Needs reply, as a reminder"}
         onClick={() => mark(r, r.unread ? "read" : "unread")}>{r.unread ? "Mark read" : "✓ Read"}</button>
       {r.waitingOnThem && !r.done
         ? <span className="km-waiting" title="You wrote last. It comes back to Needs reply when they answer.">{who ? `Waiting on ${who}` : "Waiting on a reply"}</span>
+        : !done ? null
         : <button type="button" className={`${look.button}${r.done ? " km-is-on" : ""}`} aria-pressed={r.done}
           title={r.done ? "Done: no reply needed. Click to mark it not done (back on Needs reply)" : "No reply needed: take it off Needs reply"}
           onClick={() => mark(r, r.done ? "undone" : "done")}>{r.done ? "✓ Done" : "Mark as Done"}</button>}
@@ -219,7 +225,7 @@ const loadIonic = () => (ionic ??= import("@ionic/core/components").then(({ init
 
 type Sliding = HTMLElement & { close: () => Promise<void> };
 
-function Row<R extends InboxRow>({ r, on, href, mark, draft, scheduled, onMenu }: { r: R; on: boolean; href: string; mark?: (r: R, what: Mark) => void; draft?: string; scheduled?: string; onMenu: (x: number, y: number) => void }) {
+function Row<R extends InboxRow>({ r, on, href, mark, withDone = true, draft, scheduled, onMenu }: { r: R; on: boolean; href: string; mark?: (r: R, what: Mark) => void; withDone?: boolean; draft?: string; scheduled?: string; onMenu: (x: number, y: number) => void }) {
   const look = useLook();
   const [touch] = useState(touchScreen);
   const [ready, setReady] = useState(false);
@@ -256,8 +262,8 @@ function Row<R extends InboxRow>({ r, on, href, mark, draft, scheduled, onMenu }
       {mark && !touch && <span className="km-hover">
         <button type="button" className="km-hb read" aria-label={r.unread ? "Mark read" : "Mark unread"} title={r.unread ? "Mark read" : "Mark unread"}
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); read(); }}><ReadIcon unread={r.unread} /></button>
-        <button type="button" className="km-hb done" aria-label={r.done ? "Mark not done" : "Mark as done"} title={r.done ? "Mark not done (back on Needs reply)" : "Mark as done: no reply needed"}
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); done(); }}><DoneIcon done={r.done} /></button>
+        {withDone && <button type="button" className="km-hb done" aria-label={r.done ? "Mark not done" : "Mark as done"} title={r.done ? "Mark not done (back on Needs reply)" : "Mark as done: no reply needed"}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); done(); }}><DoneIcon done={r.done} /></button>}
       </span>}
     </a>
   );
@@ -269,15 +275,15 @@ function Row<R extends InboxRow>({ r, on, href, mark, draft, scheduled, onMenu }
         createElement("ion-item-options", { side: "start", ref: start },
           createElement("ion-item-option", { expandable: true, class: "km-opt read", "aria-label": r.unread ? "Mark read" : "Mark unread" }, <ReadIcon unread={r.unread} />)),
         createElement("ion-item", { lines: "none", mode: "ios", class: "km-ion" }, row),
-        createElement("ion-item-options", { side: "end", ref: end },
+        withDone && createElement("ion-item-options", { side: "end", ref: end },
           createElement("ion-item-option", { expandable: true, class: "km-opt done", "aria-label": r.done ? "Mark not done" : "Mark as done" }, <DoneIcon done={r.done} />)))}
     </li>
   );
 }
 
 /** Right-click on a conversation (a computer): its actions, like Mail's menu. */
-function RowMenu<R extends InboxRow>({ r, x, y, mark, more, open, onClose }: {
-  r: R; x: number; y: number; mark?: (r: R, what: Mark) => void; more?: (r: R) => { label: string; run: () => void }[]; open: () => void; onClose: () => void;
+function RowMenu<R extends InboxRow>({ r, x, y, mark, withDone = true, more, open, onClose }: {
+  r: R; x: number; y: number; mark?: (r: R, what: Mark) => void; withDone?: boolean; more?: (r: R) => { label: string; run: () => void }[]; open: () => void; onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -292,7 +298,7 @@ function RowMenu<R extends InboxRow>({ r, x, y, mark, more, open, onClose }: {
   return (
     <div className="km-menu" role="menu" aria-label={r.name} ref={box} style={{ left, top }}>
       {mark && item(r.unread ? "Mark as Read" : "Mark as Unread", () => mark(r, r.unread ? "read" : "unread"))}
-      {mark && item(r.done ? "Mark as Not Done" : "Mark as Done", () => mark(r, r.done ? "undone" : "done"))}
+      {mark && withDone && item(r.done ? "Mark as Not Done" : "Mark as Done", () => mark(r, r.done ? "undone" : "done"))}
       {item("Open", open)}
       {more?.(r).map((m) => item(m.label, m.run))}
     </div>
