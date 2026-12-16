@@ -83,3 +83,14 @@ describe("a thumbs-up is got it", () => {
     expect(question[0].needsReply).toBe(true);
   });
 });
+
+describe("a thank-you or an okay is got it (v1.15.0)", () => {
+  it("knows short thanks and okays", () => {
+    for (const t of ["Thanks!", "Thank you so much 🙏", "thank you!!", "Ok thanks Jo", "Okay, thank you!", "Sounds good!", "Got it, will do",
+      "Thanks again", "Perfect, thanks!", "ty", "You too!", "You're welcome 😊", "Thanks everyone!", "Ok 👍"]) expect(isAcknowledgement(t), t).toBe(true);
+  });
+  it("still counts anything that may need an answer", () => {
+    for (const t of ["Thanks! What time is pickup?", "Ok but Jo is sick today", "Thanks, can you send the form", "ok tomorrow then",
+      "Thank you so much for everything you do for our kids, we really appreciate it!", "Thanks?", "Yes", "No"]) expect(isAcknowledgement(t), t).toBe(false);
+  });
+});

@@ -90,7 +90,23 @@ export function isAcknowledgement(body: string | null | undefined) {
   if (!t) return false;
   const only = t.split(/\s+/u);
   if (only.every((w) => THUMBS.test(w) || HEART.test(w))) return true;
+  if (isThanks(t)) return true;
   const r = parseReaction(t);
   if (!r) return false;
   return r.removed || !ASKS.has(r.emoji.replace(/\ufe0f/gu, "")) && !/^👎/u.test(r.emoji);
+}
+
+// A thank-you or an okay, and nothing more (v1.15.0; David, Dec 16, 2026: "some responses like "Thanks!" stay off the
+// needs reply list"): "Thanks!", "Thank you so much 🙏", "Ok thanks Deborah", "Sounds good!", "Got it, will do".
+// Anything with a question mark, or more than a short line, still counts as something to answer.
+const THANKS_WORDS = "ok(?:ay)?|k|kk|sounds (?:good|great)|got it|perfect|great|awesome|wonderful|will do|noted|no problem|you too|you(?:'| a)?re welcome|thanks|thank (?:you|u)|thx|ty|tysm|many thanks";
+const THANKS = new RegExp(`^(?:(?:${THANKS_WORDS})(?: so much| very much| again| a lot)?(?: (?:you|all|everyone))?(?: |$))+$`);
+export function isThanks(body: string): boolean {
+  const t = body.trim();
+  if (!t || t.length > 40 || t.includes("?")) return false;
+  // Words only: emoji and punctuation out, and a name at the end ("Thanks Deborah!") when it's capitalized
+  const words = t.replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f\u200d]/gu, " ").replace(/[^\p{L}\p{N}'’\s]/gu, " ")
+    .replace(/’/g, "'").split(/\s+/u).filter(Boolean);
+  if (words.length > 1 && /^\p{Lu}\p{Ll}+$/u.test(words[words.length - 1]) && !THANKS.test(words.join(" ").toLowerCase())) words.pop();
+  return !!words.length && THANKS.test(words.join(" ").toLowerCase());
 }
