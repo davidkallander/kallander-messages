@@ -186,7 +186,8 @@ function More({ more }: { more: { load: () => void; loading?: boolean } }) {
     const io = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting) && !latest.current.loading) latest.current.load(); }, { rootMargin: "400px 0px" });
     io.observe(at);
     return () => io.disconnect();
-  }, []);
+    // Watched again after each page: if the end is still on screen, the next page loads too
+  }, [more.loading]);
   return (
     <div ref={el} className="km-more">
       {more.loading ? <p className="km-older" role="status">Loading more conversations…</p>
