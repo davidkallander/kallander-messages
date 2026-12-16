@@ -118,6 +118,7 @@
 /* Earlier messages (v1.14.0): loads by itself as you scroll near the top; the button is for a keyboard or a short conversation */
 .km-older { align-self: center; margin: 4px 0 8px; padding: 0 14px; min-height: 44px; border: 0; background: none; color: var(--km-muted); font: inherit; font-size: 13px }
 button.km-older { cursor: pointer; text-decoration: underline }
+.km-more { display: flex; justify-content: center }
 .km-day { align-self: center; font: 600 12px/1.2 var(--km-font); color: var(--km-faint); margin: 8px 0 2px }
 .km-ev { align-self: center; max-width: 92%; text-align: center; font-size: 13px; color: var(--km-muted) }
 .km-msg { display: flex; flex-direction: column; max-width: min(86%, 600px) }
