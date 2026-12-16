@@ -69,6 +69,13 @@ export interface InboxProps<R extends InboxRow> {
   /** The right side: a PaneHead and the conversation. */
   pane: ReactNode;
   className?: string;
+  /** More conversations to load (v1.16.0; the Legacy CRM, David, Dec 16, 2026: "keep the CRM super light"): the app
+   *  loads a page at a time, and the next page loads as the end of the list scrolls into view, like Messages on an
+   *  iPhone. Leave it out when every conversation is already in `rows`. */
+  more?: { load: () => void; loading?: boolean };
+  /** The search box's words as they're typed (v1.16.0), so an app that loads a page at a time can find conversations
+   *  it hasn't loaded yet and add them to `rows`. The list still filters `rows` by name as before. */
+  onSearch?: (q: string) => void;
 }
 
 export function MessagesInbox<R extends InboxRow>(p: InboxProps<R>) {
@@ -139,7 +146,7 @@ export function MessagesInbox<R extends InboxRow>(p: InboxProps<R>) {
           <h1>{p.title ?? "Messages"}</h1>
           {p.action}
         </div>
-        <input className="km-search" type="search" autoComplete="off" placeholder="Search conversations" aria-label="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="km-search" type="search" autoComplete="off" placeholder="Search conversations" aria-label="Search conversations" value={q} onChange={(e) => { setQ(e.target.value); p.onSearch?.(e.target.value); }} />
         {p.filters.length > 1 && (
           <div className={`${look.segment} km-filter`} role="group" aria-label="Show">
             {p.filters.map((f) => {
@@ -160,9 +167,30 @@ export function MessagesInbox<R extends InboxRow>(p: InboxProps<R>) {
         <ul className="km-rows">
           {list.map((r) => <Row key={r.key} r={r} on={r.key === p.selected} href={p.href(r.key)} mark={p.mark} withDone={p.done !== false} draft={p.drafts ? loadDraft(r.key)?.body : undefined} scheduled={p.scheduled?.(r.key)} onMenu={(x, y) => setMenu({ r, x, y })} />)}
         </ul>
+        {p.more && p.loaded && !t && <More more={p.more} />}
         {menu && <RowMenu r={menu.r} x={menu.x} y={menu.y} mark={p.mark} withDone={p.done !== false} more={p.menu} open={() => p.open(menu.r.key)} onClose={() => setMenu(null)} />}
       </section>
       <section className="km-pane" aria-label="Conversation">{p.pane}</section>
+    </div>
+  );
+}
+
+/** The end of the list (v1.16.0): the next page loads as it scrolls into view, or with a tap. */
+function More({ more }: { more: { load: () => void; loading?: boolean } }) {
+  const el = useRef<HTMLDivElement>(null);
+  const latest = useRef(more);
+  latest.current = more;
+  useEffect(() => {
+    const at = el.current;
+    if (!at || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting) && !latest.current.loading) latest.current.load(); }, { rootMargin: "400px 0px" });
+    io.observe(at);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={el} className="km-more">
+      {more.loading ? <p className="km-older" role="status">Loading more conversations…</p>
+        : <button type="button" className="km-older" onClick={more.load}>More conversations</button>}
     </div>
   );
 }
