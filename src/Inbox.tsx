@@ -166,8 +166,8 @@ export function MessagesInbox<R extends InboxRow>(p: InboxProps<R>) {
         )}
         <ul className="km-rows">
           {list.map((r) => <Row key={r.key} r={r} on={r.key === p.selected} href={p.href(r.key)} mark={p.mark} withDone={p.done !== false} draft={p.drafts ? loadDraft(r.key)?.body : undefined} scheduled={p.scheduled?.(r.key)} onMenu={(x, y) => setMenu({ r, x, y })} />)}
+          {p.more && p.loaded && !t && <More more={p.more} />}
         </ul>
-        {p.more && p.loaded && !t && <More more={p.more} />}
         {menu && <RowMenu r={menu.r} x={menu.x} y={menu.y} mark={p.mark} withDone={p.done !== false} more={p.menu} open={() => p.open(menu.r.key)} onClose={() => setMenu(null)} />}
       </section>
       <section className="km-pane" aria-label="Conversation">{p.pane}</section>
@@ -175,24 +175,29 @@ export function MessagesInbox<R extends InboxRow>(p: InboxProps<R>) {
   );
 }
 
-/** The end of the list (v1.16.0): the next page loads as it scrolls into view, or with a tap. */
+/**
+ * The end of the list (v1.16.0): the next page loads as it scrolls into view, or with a tap. It sits inside the
+ * scrolling list and is watched against that list (v1.16.1): outside it, it was always on screen, so every page
+ * loaded one after another as Messages opened (Legacy CRM, Dec 27, 2026: "the CRM is taking a really long time").
+ */
 function More({ more }: { more: { load: () => void; loading?: boolean } }) {
-  const el = useRef<HTMLDivElement>(null);
+  const el = useRef<HTMLLIElement>(null);
   const latest = useRef(more);
   latest.current = more;
   useEffect(() => {
     const at = el.current;
     if (!at || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting) && !latest.current.loading) latest.current.load(); }, { rootMargin: "400px 0px" });
+    const io = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting) && !latest.current.loading) latest.current.load(); },
+      { root: at.closest(".km-rows"), rootMargin: "400px 0px" });
     io.observe(at);
     return () => io.disconnect();
     // Watched again after each page: if the end is still on screen, the next page loads too
   }, [more.loading]);
   return (
-    <div ref={el} className="km-more">
+    <li ref={el} className="km-list-end">
       {more.loading ? <p className="km-older" role="status">Loading more conversations…</p>
         : <button type="button" className="km-older" onClick={more.load}>More conversations</button>}
-    </div>
+    </li>
   );
 }
 
