@@ -162,6 +162,8 @@ button.km-older { cursor: pointer; text-decoration: underline }
 .km-chip:disabled { opacity: .6; cursor: default }
 .km-chip small { font-weight: 400 }
 /* Many people (v1.17.0): who's picked, and a box to find anyone else; its list opens upward, over the conversation. */
+.km-to.many { flex: 1 1 100% }
+.km-to.many .km-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .km-find { position: relative; flex: 1 1 220px; min-width: 0; max-width: 420px }
 .km-find input { width: 100%; box-sizing: border-box; font: 13px var(--km-font); padding: 5px 12px; border-radius: 99px; border: 1px solid var(--km-line); background: var(--km-surface); color: var(--km-ink); outline: none }
 .km-find input:focus { border-color: var(--km-accent); box-shadow: 0 0 0 3px var(--km-focus) }

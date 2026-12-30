@@ -316,7 +316,7 @@ export function Composer(p: ComposerProps) {
   const top = (
     <div className={`km-compose-row${people.length ? " has-to" : ""}`}>
       {people.length > 0 && (
-        <span className="km-to"><span className="km-faint">To</span>
+        <span className={`km-to${people.length > MANY ? " many" : ""}`}><span className="km-faint">To</span>
           {(lots ? people.filter((x) => to.includes(x.id)) : people).map((x) => {
             const on = to.includes(x.id) && !x.why;
             return <button key={x.id} type="button" className={`km-chip${on ? " on" : ""}`} disabled={!!x.why} title={x.why ? `${x.title ?? x.name}: ${x.why}` : x.title}
