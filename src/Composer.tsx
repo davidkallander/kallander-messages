@@ -247,7 +247,7 @@ export function Composer(p: ComposerProps) {
     if (p.request.focus !== false) text.current?.focus();
   }, [p.request?.n]);
 
-  useEffect(() => { p.onTo?.(to, touched.current); }, [to.join(" "), touched.current]);
+  useEffect(() => { p.onTo?.(to, chosen.current); }, [to.join(" "), chosen.current]);
   const people = ch.private ? [] : p.people?.(channel) ?? [];
   const picked = to.filter((id) => people.some((x) => x.id === id && !x.why));
   const lots = people.length > MANY;
@@ -327,7 +327,9 @@ export function Composer(p: ComposerProps) {
       )}
       {!big && p.channels.length > 1 && (
         <span className={`${look.segment} km-how`} role="group" aria-label="Send as">
-          {p.channels.map((c) => <button key={c.key} type="button" className={channel === c.key ? "on" : ""} aria-pressed={channel === c.key} onClick={() => { touched.current = true; pick(c.key); }}>{c.label}</button>)}
+          {p.channels.map((c) => <button key={c.key} type="button" className={channel === c.key ? "on" : ""} aria-pressed={channel === c.key} onClick={() => { touched.current = true; pick(c.key);
+            // Among many people, whoever was found stays who it's to; one this way can't reach says so, and Send waits (v1.17.0)
+            if (lots && chosen.current) { setTo(to); keep({ to }); } }}>{c.label}</button>)}
         </span>
       )}
       {replies.length > 0 && (
