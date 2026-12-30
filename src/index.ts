@@ -6,6 +6,7 @@ export { Thread, type ThreadItem, type Older } from "./Thread";
 export { EmailWindow, emailPage } from "./EmailWindow";
 export { Composer, insertAt, type Attachment, type ChannelOption, type ComposerProps, type Person, type SavedReply, type SendResult } from "./Composer";
 export { laterChoices, laterProblem, laterWhen, localInput, type LaterChoice } from "./later";
+export { finds, MANY } from "./people";
 export { MessagesLook, useLook, type Look } from "./look";
 export { loadDraft, saveDraft, useDrafts, type Draft } from "./drafts";
 export { findMentions, markMentions, mentionedNames } from "./mentions";

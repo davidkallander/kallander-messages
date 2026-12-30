@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { markMentions, mentionedNames } from "./mentions";
 import { useLook } from "./look";
+import { finds, MANY } from "./people";
 import { loadDraft, saveDraft } from "./drafts";
 import { laterChoices, laterProblem, laterWhen, localInput } from "./later";
 
@@ -29,6 +30,10 @@ export interface Person {
   why?: string;
   /** Their full name, for the tip. */
   title?: string;
+  /** Which one they are, under their name when finding them ("921 N Alder St · Tenant · (425) 555-0106") (v1.17.0). */
+  detail?: string;
+  /** What finds them besides the name and detail: every address, a number (v1.17.0). */
+  find?: string;
 }
 
 /** A saved reply (David, Nov 6, 2026): words kept by the app, put into the box at the cursor from the reply box's
@@ -52,6 +57,9 @@ export interface ComposerProps {
   people?: (channel: string) => Person[];
   /** Who's picked to begin with, for a way. */
   defaultTo?: (channel: string) => string[];
+  /** Who it's to now, and whether someone picked them (false: the app's own choice), so the app can show only what was
+   *  said with them (v1.17.0). */
+  onTo?: (to: string[], byHand: boolean) => void;
   /** Start a message from elsewhere (a Text button on the card): bump n to start another. */
   request?: { channel: string; to?: string[]; n: number; /** false: pick the way and who without taking the cursor (v1.8.2) */ focus?: boolean } | null;
   /** The subject it starts with (Re: their last one). */
@@ -90,6 +98,38 @@ export interface ComposerProps {
   };
 }
 
+/** The To line's box for a customer with many people (v1.17.0): type an address, a name or a number, and pick. */
+function FindPerson({ people, to, onPick }: { people: Person[]; to: string[]; onPick: (id: string) => void }) {
+  const [q, setQ] = useState("");
+  const [at, setAt] = useState(0);
+  const [shut, setShut] = useState(false);
+  const id = useId();
+  const hits = q.trim() ? people.filter((x) => !to.includes(x.id) && finds(q, [x.title ?? "", x.name, x.detail ?? "", x.find ?? ""].join(" "))).sort((a, b) => Number(!!a.why) - Number(!!b.why)) : [];
+  const shown = hits.slice(0, 8), open = !!q.trim() && !shut;
+  const pick = (x: Person | undefined) => { if (!x || x.why) return; onPick(x.id); setQ(""); setAt(0); };
+  return (
+    <span className="km-find" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setShut(true); }}>
+      <input type="search" value={q} placeholder={`Find one of ${people.length}: address, name or number`} aria-label="Find who it's to" autoComplete="off"
+        role="combobox" aria-expanded={open} aria-controls={id} aria-activedescendant={open && shown[at] ? `${id}-${at}` : undefined}
+        onFocus={() => setShut(false)} onChange={(e) => { setQ(e.target.value); setAt(0); setShut(false); }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") { e.preventDefault(); if (open) pick(shown[at]); }
+          else if (!open) return;
+          else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setShut(true); }
+          else if (e.key === "ArrowDown") { e.preventDefault(); setAt(Math.min(at + 1, shown.length - 1)); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setAt(Math.max(at - 1, 0)); }
+        }} />
+      {open && <span className="km-find-list" id={id} role="listbox" aria-label="People">
+        {shown.map((x, i) => (
+          <button key={x.id} id={`${id}-${i}`} type="button" role="option" tabIndex={-1} aria-selected={i === at} disabled={!!x.why} className={i === at ? "on" : ""} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(x)}>
+            <b>{x.title || x.name}</b><small>{[x.detail, x.why].filter(Boolean).join(" · ")}</small></button>))}
+        {!shown.length && <span className="km-find-none">Nobody here matches that.</span>}
+        {hits.length > shown.length && <span className="km-find-none">{hits.length - shown.length} more. Keep typing to narrow it.</span>}
+      </span>}
+    </span>
+  );
+}
+
 export function Composer(p: ComposerProps) {
   const look = useLook();
   const touched = useRef(false);
@@ -97,6 +137,8 @@ export function Composer(p: ComposerProps) {
   // A draft left in this conversation picks up where it was (its way, who, subject and words)
   const kept = (() => { const d = loadDraft(p.draftKey); return d && p.channels.some((c) => c.key === d.channel) ? d : null; })();
   if (kept) touched.current = true;
+  // Whether someone picked who it's to: the first one found takes over from the app's choice, the next is added (v1.17.0)
+  const chosen = useRef(!!kept);
   const [channel, setChannel] = useState(kept?.channel ?? first.key);
   const [to, setTo] = useState<string[]>(() => kept?.to ?? p.defaultTo?.(first.key) ?? []);
   const [subject, setSubject] = useState(kept?.subject ?? p.subject ?? "");
@@ -184,7 +226,7 @@ export function Composer(p: ComposerProps) {
     shownKey.current = p.draftKey;
     const d = loadDraft(p.draftKey);
     const k = d && p.channels.some((c) => c.key === d.channel) ? d : null;
-    touched.current = !!k;
+    touched.current = !!k; chosen.current = !!k;
     const c = k?.channel ?? (p.channels.find((x) => x.key === p.channel) ?? p.channels[0]).key;
     const t = k?.to ?? p.defaultTo?.(c) ?? [];
     now.current = { channel: c, to: t, subject: k?.subject ?? p.subject ?? "", body: k?.body ?? "", files: k?.files ?? [] };
@@ -194,17 +236,26 @@ export function Composer(p: ComposerProps) {
   // Until someone picks, the box follows the app's choice of way (and who, as the conversation changes)
   useEffect(() => { if (!touched.current && p.channel && p.channel !== channel) pick(p.channel); }, [p.channel]);
   const dflt = (p.defaultTo?.(channel) ?? []).join(" ");
-  useEffect(() => { if (!touched.current) { setTo(dflt ? dflt.split(" ") : []); now.current.to = dflt ? dflt.split(" ") : []; } }, [dflt]);
+  // Not under words already typed: a text coming in from someone else mustn't change who they go to (v1.17.0)
+  useEffect(() => { if (!touched.current && !(now.current.body.trim() && now.current.to.length)) { setTo(dflt ? dflt.split(" ") : []); now.current.to = dflt ? dflt.split(" ") : []; } }, [dflt]);
   useEffect(() => { if (!touched.current && p.subject !== undefined) { setSubject(p.subject); now.current.subject = p.subject; } }, [p.subject]);
   useEffect(() => {
     if (!p.request) return;
     touched.current = true;
+    if (p.request.to?.length) chosen.current = true;
     pick(p.request.channel, p.request.to);
     if (p.request.focus !== false) text.current?.focus();
   }, [p.request?.n]);
 
+  useEffect(() => { p.onTo?.(to, chosen.current); }, [to.join(" "), chosen.current]);
   const people = ch.private ? [] : p.people?.(channel) ?? [];
   const picked = to.filter((id) => people.some((x) => x.id === id && !x.why));
+  const lots = people.length > MANY;
+  const choose = (id: string) => {
+    const t = chosen.current ? [...to.filter((y) => y !== id), id] : [id];
+    chosen.current = true; touched.current = true;
+    setTo(t); keep({ to: t });
+  };
   const names = picked.map((id) => people.find((x) => x.id === id)!.name);
   const canMention = !!ch.private && !!p.mentions?.length;
   const told = canMention ? mentionedNames(body, p.mentions!) : [];
@@ -265,17 +316,20 @@ export function Composer(p: ComposerProps) {
   const top = (
     <div className={`km-compose-row${people.length ? " has-to" : ""}`}>
       {people.length > 0 && (
-        <span className="km-to"><span className="km-faint">To</span>
-          {people.map((x) => {
+        <span className={`km-to${people.length > MANY ? " many" : ""}`}><span className="km-faint">To</span>
+          {(lots ? people.filter((x) => to.includes(x.id)) : people).map((x) => {
             const on = to.includes(x.id) && !x.why;
             return <button key={x.id} type="button" className={`km-chip${on ? " on" : ""}`} disabled={!!x.why} title={x.why ? `${x.title ?? x.name}: ${x.why}` : x.title}
-              aria-pressed={on} onClick={() => { touched.current = true; const t = on ? to.filter((y) => y !== x.id) : [...to, x.id]; setTo(t); keep({ to: t }); }}>{x.name}{x.why && <small> · {x.why}</small>}</button>;
+              aria-pressed={on} onClick={() => { touched.current = true; chosen.current = true; const t = on ? to.filter((y) => y !== x.id) : [...to, x.id]; setTo(t); keep({ to: t }); }}>{x.name}{x.why && <small> · {x.why}</small>}</button>;
           })}
+          {lots && <FindPerson people={people} to={to} onPick={choose} />}
         </span>
       )}
       {!big && p.channels.length > 1 && (
         <span className={`${look.segment} km-how`} role="group" aria-label="Send as">
-          {p.channels.map((c) => <button key={c.key} type="button" className={channel === c.key ? "on" : ""} aria-pressed={channel === c.key} onClick={() => { touched.current = true; pick(c.key); }}>{c.label}</button>)}
+          {p.channels.map((c) => <button key={c.key} type="button" className={channel === c.key ? "on" : ""} aria-pressed={channel === c.key} onClick={() => { touched.current = true; pick(c.key);
+            // Among many people, whoever was found stays who it's to; one this way can't reach says so, and Send waits (v1.17.0)
+            if (lots && chosen.current) { setTo(to); keep({ to }); } }}>{c.label}</button>)}
         </span>
       )}
       {replies.length > 0 && (
