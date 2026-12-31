@@ -257,6 +257,9 @@ button.km-older { cursor: pointer; text-decoration: underline }
 .km-attach img { display: block; max-width: min(240px, 100%); max-height: 320px; border-radius: 12px; cursor: zoom-in }
 .km-attach a { color: inherit; text-decoration: underline; overflow-wrap: anywhere }
 
+/* A web address in a message or note (v1.18.0) */
+.km-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere }
+
 /* @mentions (v1.7.0): the name highlighted in the reply box as it's typed and in the saved note. The box's words sit
    over a copy of themselves (.km-mirror) whose only visible part is the highlight. */
 .km-area { flex: 1; min-width: 0; display: grid }

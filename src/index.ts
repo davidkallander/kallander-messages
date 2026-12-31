@@ -9,5 +9,6 @@ export { laterChoices, laterProblem, laterWhen, localInput, type LaterChoice } f
 export { finds, MANY } from "./people";
 export { MessagesLook, useLook, type Look } from "./look";
 export { loadDraft, saveDraft, useDrafts, type Draft } from "./drafts";
+export { findLinks, markLinks } from "./links";
 export { findMentions, markMentions, mentionedNames } from "./mentions";
 export { foldReactions, parseReaction, findQuoted, isAcknowledgement, type Reaction, type Tapback } from "./reactions";
