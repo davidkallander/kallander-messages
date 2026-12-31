@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { dayName } from "./rules";
 import { useLook } from "./look";
+import { markLinks } from "./links";
 import { markMentions } from "./mentions";
 import { foldReactions, type Tapback } from "./reactions";
 
@@ -146,7 +147,7 @@ function Folded({ text, fold, mentions }: { text: string; fold: boolean; mention
   if (!text) return <div className="km-pre"><span className="km-faint">(nothing in it)</span></div>;
   return (
     <>
-      <div ref={box} className={`km-pre${fold && !open ? " km-fold" : ""}`}>{mentions?.length ? markMentions(text, mentions) : text}</div>
+      <div ref={box} className={`km-pre${fold && !open ? " km-fold" : ""}`}>{markLinks(text, (words) => mentions?.length ? markMentions(words, mentions) : words)}</div>
       {fold && (long || open) && <button type="button" className={`${look.link} km-more`} onClick={() => setOpen(!open)}>{open ? "Show less" : "Show all"}</button>}
     </>
   );
